@@ -832,6 +832,7 @@
   #greece.section.open>*:not(.greece-bg){position:relative;z-index:1}
   #greece .gr-map{opacity:.52;background:transparent}
   #greece .gr-map iframe{position:absolute;top:-66px;left:0;width:100%;height:calc(100% + 66px)}
+#location .gr-map iframe{top:0;height:100%}
   #location.section.open{position:relative;isolation:isolate}
   .location-bg{position:absolute;inset:0;z-index:0;pointer-events:none;background-size:cover;background-position:center}
   #location.section.open>*:not(.location-bg){position:relative;z-index:1}
@@ -1060,7 +1061,7 @@
         <button type="button" class="gr-box gr-cube" style="--cube-img:url('piraeus/piraeus-aerial.jpg')" onclick="openPirData()"><span class="gr-cube-title">פיראוס <span class="gr-cube-sep">|</span> נתונים כלליים</span></button>
       </div>
       <button class="gr-map" onclick="openPiraeusMap()">
-        <iframe src="https://in3dreal.net/beta/161/" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <iframe src="pano360/index.html?embed=preview" loading="lazy" title="THE HARBOUR 360"></iframe>
         <span class="gr-map-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg> לחצו להגדלת המודל</span>
       </button>
     </div>
@@ -2674,8 +2675,9 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeGreeceM
 function openGreeceMap(k){var m=document.getElementById("greeceMap");if(!m)return;document.getElementById("greeceMapFrame").src=GMAPS[k||"transport"];document.querySelectorAll("#greeceMap .mm-tab").forEach(function(b,i){b.classList.toggle("active",(k||"transport")===["transport","edu","areas"][i]);});m.classList.add("open");}
 function closeGreeceMap(){var m=document.getElementById("greeceMap");if(!m)return;m.classList.remove("open");document.getElementById("greeceMapFrame").src="";}
 function greeceTab(btn,k){document.querySelectorAll("#greeceMap .mm-tab").forEach(function(b){b.classList.remove("active");});btn.classList.add("active");document.getElementById("greeceMapFrame").src=GMAPS[k];}
-  function openPiraeusMap(){var m=document.getElementById("piraeusMap");if(!m)return;document.getElementById("piraeusMapFrame").src="https://in3dreal.net/beta/161/";m.classList.add("open");}
+  function openPiraeusMap(){var m=document.getElementById("piraeusMap");if(!m)return;document.getElementById("piraeusMapFrame").src="pano360/index.html?embed=1";m.classList.add("open");}
   function closePiraeusMap(){var m=document.getElementById("piraeusMap");if(!m)return;m.classList.remove("open");document.getElementById("piraeusMapFrame").src="";window.closePiraeusStreetView&&window.closePiraeusStreetView();window.closePiraeusMarinaTour&&window.closePiraeusMarinaTour();}
+  window.addEventListener("message",function(e){var f=document.getElementById("piraeusMapFrame"),d=e.data;if(!f||e.source!==f.contentWindow||!d||d.type!=="maoz:pano360")return;if(d.action==="close")closePiraeusMap();});
   window.openPiraeusStreetView=function(){var sv=document.getElementById("piraeusStreetView");if(!sv)return;document.getElementById("piraeusStreetViewFrame").src="https://www.google.com/maps/embed?pb=!4v1731000000000!6m8!1m7!1s3UuWZYhwVE5vd22Suf1uqw!2m2!1d37.9409302!2d23.648153!3f44.19586550657558!4f11.216703186050538!5f0.7820865974627469";sv.classList.add("open");};
   window.closePiraeusStreetView=function(){var sv=document.getElementById("piraeusStreetView");if(!sv)return;sv.classList.remove("open");var f=document.getElementById("piraeusStreetViewFrame");if(f)f.src="";};
   // ---- סיור למרינה (labs/marina-tour; scripts/edit-harbour-marina-tour.mjs) ----
