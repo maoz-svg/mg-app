@@ -5625,12 +5625,30 @@ html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;overf
     }catch(e){}
     return out;
   }
+  // (2026-12-07, scripts/edit-harbour-map-no-white-flash.mjs) a live frame on the page - the Google map in the card of
+  // THE HARBOUR's Greece page - is drawn for the first time only ~590ms after this frame opens, so the answer holds
+  // 750ms for such a page and the map is drawn under the veil instead of popping in after it.
+  function viewLiveFrame(view){
+    try{
+      var el=document.getElementById(view); if(!el) return false;
+      var W=window.innerWidth, H=window.innerHeight, all=el.querySelectorAll('iframe');
+      for(var i=0;i<all.length;i++){
+        var src=all[i].getAttribute('src')||''; if(src.slice(0,4)!=='http') continue;
+        var r=all[i].getBoundingClientRect();
+        if(r.width>40&&r.height>40&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W) return true;
+      }
+    }catch(e){}
+    return false;
+  }
   function shown(view){
     var my=++shownSeq, done=false, started=false;
     var fin=function(){ if(done||my!==shownSeq) return; done=true; try{ parent.postMessage({type:'harbour-shown'},'*'); }catch(e){} };
     setTimeout(fin,900);
+    var t0=Date.now(), hold=(view&&viewLiveFrame(view))?750:0;
     var frames=function(){
-      if(started) return; started=true;
+      if(started) return;
+      var w=hold-(Date.now()-t0); if(w>0){ setTimeout(frames,w); return; }
+      started=true;
       var n=3, step=function(){ if(n--<=0) fin(); else requestAnimationFrame(step); };
       requestAnimationFrame(step);
     };
@@ -5815,6 +5833,52 @@ body:has(.map-modal.open) #langChip{display:none}
     m.classList.add('open');m.classList.add('over-pir');
   };
   // (fix 2026-11-05: a class observer here looped forever - classList.remove re-sets the attribute - and froze the app)  var close0=window.closeGreeceMap;  window.closeGreeceMap=function(){if(close0)close0.apply(this,arguments);var m=document.getElementById('greeceMap');if(m&&m.classList.contains('over-pir'))m.classList.remove('over-pir');};
+})();
+</script>
+<!-- the map window shows its Google map only once there is a map to show (scripts/edit-harbour-map-no-white-flash.mjs) -->
+<style id="gmap-fade-css">
+#greeceMapFrame{opacity:0}
+#greeceMapFrame.mm-in{opacity:1;transition:opacity .5s ease}
+#greece .gr-map iframe{opacity:0}
+#greece .gr-map iframe.mm-in{opacity:1;transition:opacity .5s ease}
+#greeceMap{transition:opacity .35s ease,visibility 0s linear .35s}
+#greeceMap.open{transition:opacity .35s ease,visibility 0s}
+#greeceMap.mm-wait::after{content:"";position:absolute;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid rgba(216,200,176,.22);border-top-color:#D8C8B0;animation:mmTourSpin .8s linear infinite;pointer-events:none}
+html.theme-skyline #greeceMap.mm-wait::after{border-color:rgba(218,198,164,.22);border-top-color:#DAC6A4}
+</style>
+<script id="gmap-fade-js">
+(function(){
+  var f=document.getElementById('greeceMapFrame'), m=document.getElementById('greeceMap');
+  if(!f) return;
+  if(!m||!window.MutationObserver){ f.classList.add('mm-in'); return; }
+  var t=0;
+  var show=function(){ clearTimeout(t); f.classList.add('mm-in'); m.classList.remove('mm-wait'); };
+  var arm=function(){
+    clearTimeout(t); f.classList.remove('mm-in');
+    if(!f.getAttribute('src')){ m.classList.remove('mm-wait'); return; }
+    m.classList.add('mm-wait');
+    t=setTimeout(show,4500);
+  };
+  new MutationObserver(arm).observe(f,{attributes:true,attributeFilter:['src']});
+  f.addEventListener('load',function(){ if(!f.getAttribute('src')) return; clearTimeout(t); t=setTimeout(show,400); });
+  if(f.getAttribute('src')) arm();
+  // closing: the window fades out (0.35s) with the map still in it; the frame is emptied only afterwards
+  var close0=window.closeGreeceMap;
+  window.closeGreeceMap=function(){
+    if(!m.classList.contains('open')){ if(close0) close0.apply(this,arguments); return; }
+    m.classList.remove('open');
+    var self=this, args=arguments;
+    setTimeout(function(){ if(!m.classList.contains('open')&&close0) close0.apply(self,args); },380);
+  };
+})();
+// the map in the card of the Greece page loads the first time the page is shown: invisible until it has loaded
+(function(){
+  var c=document.querySelector('#greece .gr-map iframe'); if(!c) return;
+  var t=0, done=false, show=function(){ if(done) return; done=true; clearTimeout(t); c.classList.add('mm-in'); };
+  c.addEventListener('load',function(){ clearTimeout(t); t=setTimeout(show,400); });
+  if(!window.IntersectionObserver){ show(); return; }
+  var io=new IntersectionObserver(function(es){ for(var i=0;i<es.length;i++) if(es[i].isIntersecting){ io.disconnect(); if(!done&&!t) t=setTimeout(show,5000); return; } });
+  io.observe(c);
 })();
 </script>
 </body>
