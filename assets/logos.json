@@ -74,12 +74,20 @@
       "sha256": "1dfaaa07a997d23d2e2f9f18b2445f365c1fa33057030510ce6ee414c989cc9c"
     },
     {
-      "id": "mona-hotel",
+      "id": "skyline",
       "type": "logo",
       "mime": "image/png",
-      "file": "assets/logos/mona-hotel.png",
-      "bytes": 29657,
-      "sha256": "cca6dcecfa5d4e1864980dd2a3b5a1defaf1b5923432e92aa5b9b72b929ccb73"
+      "file": "assets/logos/skyline.png",
+      "bytes": 86021,
+      "sha256": "34e3731be063807d94b073d1009aa04da33f68435595479f6ce5a506dc0c562f"
+    },
+    {
+      "id": "skyline-brand",
+      "type": "logo",
+      "mime": "image/png",
+      "file": "assets/logos/skyline-brand.png",
+      "bytes": 86022,
+      "sha256": "be0e4725228d7abe3c234ca4eb27a65285cd96b6ff36731ba3c75b542599aef6"
     }
   ]
 }

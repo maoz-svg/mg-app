@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T10:36:46.943Z",
+  "generatedAt": "2026-12-07T07:26:35.751Z",
   "source": "assets-src",
   "assets": [
     {
@@ -25,6 +25,14 @@
       "file": "assets-src/video/north-hero.mp4",
       "bytes": 37105246,
       "sha256": "30060dda4d4c349031c7cfd4f09c80ebee8c472c30edab15e42aa454a6de9b88"
+    },
+    {
+      "id": "skyline-hero",
+      "type": "video",
+      "mime": "video/mp4",
+      "file": "assets-src/video/skyline-hero.mp4",
+      "bytes": 117910088,
+      "sha256": "c6e00b9062629907f9edd48afce5b46d627406a5ccac89342bc8369129c0e23d"
     },
     {
       "id": "west-hero",

@@ -9,10 +9,18 @@ const DEG = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const MOBILE = matchMedia('(pointer: coarse)').matches;
 // inside the MAOZ app: ?embed=1 = the full viewer in the Piraeus modal; ?embed=preview = the small live tile on the
-// Piraeus page (no bars, no logo, lighter picture - the tile is never touched, a click on it opens the modal)
+// Piraeus page (no bars, no logo - the tile is never touched, a click on it opens the modal)
 const EMBED = new URLSearchParams(location.search).get('embed');
 const PREVIEW = EMBED === 'preview';
 if (PREVIEW) document.documentElement.classList.add('preview');
+// Picture quality (2026-12-07, measured against the vendor's krpano tour in the same window and view):
+// with plain trilinear mip-mapping the wide view came out visibly softer than the original (it blends in a mip
+// level that is twice too coarse). LOD_BIAS -1 samples the tile level itself, which matched the original to the
+// decimal; SHARP adds a light unsharp mask only where the picture is ENLARGED (deep zoom), where the original is soft.
+const QP = new URLSearchParams(location.search);
+const LOD_BIAS = QP.has('lod') ? Number(QP.get('lod')) : -1;
+const SHARP = QP.has('sharp') ? Number(QP.get('sharp')) : 0.6;
+const MAX_DPR = MOBILE ? 2 : 3, MAX_PIXELS = MOBILE ? 4.2e6 : 8.4e6;   // the canvas follows the screen up to 4K
 const TILE_CAP = MOBILE ? 150 : 320;          // textures kept on the GPU (512 px each)
 const MAX_LOADS = 8, UPLOADS_PER_FRAME = 6;
 
@@ -32,6 +40,7 @@ function initGL() {
   gl = cv.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
   if (!gl) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:0;display:grid;place-items:center;color:#fff">הדפדפן לא תומך בתצוגת 360</p>'); return false; }
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  gl.getExtension('OES_standard_derivatives');
   prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, `
     attribute vec2 a; uniform vec3 uC, uR, uU, uX, uY, uZ; uniform vec3 uRect; varying vec2 vUv;
@@ -42,12 +51,28 @@ function initGL() {
       gl_Position = vec4(dot(p, uX), dot(p, uY), 0.0, dot(p, uZ));
     }`));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `
-    precision mediump float; varying vec2 vUv; uniform sampler2D uT;
-    void main() { gl_FragColor = vec4(texture2D(uT, vUv).rgb, 1.0); }`));
+    #extension GL_OES_standard_derivatives : enable
+    precision highp float; varying vec2 vUv; uniform sampler2D uT; uniform float uBias, uSharp;
+    void main() {
+      vec3 c = texture2D(uT, vUv, uBias).rgb;
+      #ifdef GL_OES_standard_derivatives
+      if (uSharp > 0.0) {
+        vec2 dx = dFdx(vUv), dy = dFdy(vUv);
+        float rho = max(length(dx), length(dy)) * 512.0;             // tile texels per screen pixel
+        float k = uSharp * (1.0 - smoothstep(1.0, 1.7, rho));        // only where the picture is enlarged
+        if (k > 0.0) {
+          float st = max(1.0, 1.0 / max(rho, 0.25)); dx *= st; dy *= st;   // reach at least one texel
+          vec3 n = texture2D(uT, vUv + dx, uBias).rgb + texture2D(uT, vUv - dx, uBias).rgb + texture2D(uT, vUv + dy, uBias).rgb + texture2D(uT, vUv - dy, uBias).rgb;
+          c = clamp(c + k * (c - 0.25 * n), 0.0, 1.0);
+        }
+      }
+      #endif
+      gl_FragColor = vec4(c, 1.0);
+    }`));
   gl.linkProgram(prog);
   gl.useProgram(prog);
   loc = {};
-  for (const n of ['uC', 'uR', 'uU', 'uX', 'uY', 'uZ', 'uRect', 'uT']) loc[n] = gl.getUniformLocation(prog, n);
+  for (const n of ['uC', 'uR', 'uU', 'uX', 'uY', 'uZ', 'uRect', 'uT', 'uBias', 'uSharp']) loc[n] = gl.getUniformLocation(prog, n);
   const buf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
@@ -57,8 +82,9 @@ function initGL() {
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.CULL_FACE);
   gl.uniform1i(loc.uT, 0);
+  gl.uniform1f(loc.uBias, LOD_BIAS); gl.uniform1f(loc.uSharp, SHARP);
   aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  anisoMax = aniso ? Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+  anisoMax = aniso ? Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
   return true;
 }
 
@@ -71,8 +97,8 @@ const uploadQueue = [];
 let cam = null;                                // per-frame camera basis
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, PREVIEW ? 1.5 : 2);
   W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR, Math.sqrt(MAX_PIXELS / Math.max(1, W * H)));
   const w = Math.max(1, Math.round(W * dpr)), h = Math.max(1, Math.round(H * dpr));
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   $('#thumbs').classList.toggle('scroll', strip.scrollWidth > strip.clientWidth + 2);
@@ -150,8 +176,11 @@ function evict(sc) {
 
 /* ------------------------------------------------------------------ render */
 function wantedLevel() {
-  const pxPerTan = (H * dpr) / (2 * Math.tan(view.fov * DEG / 2)) * 1.25;
-  const lv = scene.def.levels, max = PREVIEW ? Math.min(1, lv.length - 1) : lv.length - 1;
+  // the cube is flat, so the same tile is spread over more screen pixels away from the centre of the picture
+  // (x (1 + tan^2) of the angle): the level is chosen for a point between the centre and the corner, not the centre
+  const edge = Math.min(4, 1 + 0.5 * Math.pow(Math.tan(cam ? cam.halfDiag : 0.9), 2));
+  const pxPerTan = (H * dpr) / (2 * Math.tan(view.fov * DEG / 2)) * 1.25 * edge;
+  const lv = scene.def.levels, max = lv.length - 1;
   let l = 0;
   while (l < max && lv[l] / 2 < pxPerTan) l++;
   return l;

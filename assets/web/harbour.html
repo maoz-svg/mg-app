@@ -5188,6 +5188,70 @@ html.mini-cursor-on .mail-btn,html.mini-cursor-on .mail-apt,html.mini-cursor-on 
 html.mini-cursor-on #langChip{cursor:pointer!important}
 </style>
 <script id="harbour-no-pinch">if(matchMedia("(pointer: coarse)").matches){["gesturestart","gesturechange"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});}</script>
+<!-- skyline-theme:begin -->
+<style id="skyline-theme-css">
+html.theme-skyline{--gold:#B79A6B;--gold-bri:#DAC6A4}
+html.theme-skyline .back-top{background:rgba(12,11,10,.55)!important;color:#FDF8F2!important;border-color:rgba(218,198,164,.55)!important}
+html.theme-skyline .back-top:hover{background:#DAC6A4!important;color:#0C0B0A!important;border-color:#DAC6A4!important}
+html.theme-skyline #about{background-image:none}
+html.theme-skyline #about::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(12,11,10,.4),rgba(12,11,10,.58)),url("skyline-envelope.jpg") center/cover no-repeat}
+html.theme-skyline #about .ph-eyebrow,html.theme-skyline #about .bstat .bn,html.theme-skyline #about .env-quote,html.theme-skyline #about .bo-hub-sub,html.theme-skyline #about .bo-num,html.theme-skyline #about .bo-node:hover .bo-tap,html.theme-skyline #about .bo-dept:hover .bo-tap,html.theme-skyline .tm-sub,html.theme-skyline .tm-glabel{color:#DAC6A4}
+html.theme-skyline #about .ph-title,html.theme-skyline #about .bo-name,html.theme-skyline #about .areas-tl-head{color:#FDF8F2}
+html.theme-skyline #about .area-ico,html.theme-skyline #about .bo-circle{background:linear-gradient(150deg,rgba(78,56,21,.66),rgba(12,11,10,.82));box-shadow:0 4px 16px rgba(12,11,10,.5)}
+html.theme-skyline .tm-glabel{border-bottom-color:rgba(218,198,164,.28)}
+.sky-gr{display:none}
+html.theme-skyline #greece .greece-bg{filter:none!important;background-position:center 40%!important;background-image:radial-gradient(ellipse 62% 74% at 50% 46%,rgba(12,11,10,.3) 0%,rgba(12,11,10,.8) 100%),linear-gradient(180deg,rgba(12,11,10,.5) 0%,rgba(12,11,10,0) 22%,rgba(12,11,10,0) 56%,rgba(12,11,10,.92) 100%),url("skyline-greece.jpg")!important}
+html.theme-skyline #greece .greece-bg::after{content:none!important}
+html.theme-skyline #greece .sec-head .fin-h2,html.theme-skyline #greece .sec-head .fin-sub,html.theme-skyline #greece .gr-grid{display:none!important}
+html.theme-skyline #greece .sky-gr{display:block;position:absolute!important;inset:0;z-index:1;--u:min(1vw,1.7778vh);direction:rtl;color:#FDF8F2;font-family:'Heebo',sans-serif}
+html.theme-skyline .sky-core{position:absolute;left:50%;top:41.8%;width:calc(var(--u)*23.75);height:calc(var(--u)*23.75);margin:calc(var(--u)*-11.875) 0 0 calc(var(--u)*-11.875);border-radius:50%;background:rgba(12,11,10,.82);border:1px solid rgba(218,198,164,.85);box-shadow:0 40px 110px -20px rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center}
+html.theme-skyline .sky-core img{display:block;width:calc(var(--u)*8.25);height:auto;margin-bottom:calc(var(--u)*1.625)}
+html.theme-skyline .sky-title{font:400 calc(var(--u)*7)/.9 'David Libre','Frank Ruhl Libre',serif;color:#FDF8F2}
+html.theme-skyline .sky-lat{font:500 max(11px,calc(var(--u)*.75))/1 'Cormorant Garamond',serif;letter-spacing:.34em;text-transform:uppercase;color:#DAC6A4;direction:ltr;white-space:nowrap}
+html.theme-skyline .sky-core .sky-lat{margin-top:calc(var(--u)*1.375);letter-spacing:.5em;margin-right:-.5em}
+html.theme-skyline .sky-trio{position:absolute;left:6.875%;right:6.875%;top:77.8%;display:grid;grid-template-columns:1fr 1fr 1fr;gap:calc(var(--u)*2.5);text-align:center}
+html.theme-skyline .sky-ent{position:relative;display:block;width:100%;margin:0;padding:calc(var(--u)*1.875) 0 calc(var(--u)*1.6);background:none;border:0;border-radius:0;color:inherit;font:inherit;text-align:center;cursor:pointer;-webkit-appearance:none;appearance:none}
+html.theme-skyline .sky-ent::before{content:"";position:absolute;left:50%;top:calc(var(--u)*-1.375);width:1px;height:calc(var(--u)*2.375);background:linear-gradient(180deg,rgba(218,198,164,0),rgba(218,198,164,.85))}
+html.theme-skyline .sky-ent::after{content:"";position:absolute;left:50%;bottom:0;width:calc(var(--u)*4);height:2px;margin-left:calc(var(--u)*-2);background:#DAC6A4;opacity:0;transition:opacity .25s}
+html.theme-skyline .sky-he{display:block;font:400 calc(var(--u)*2.375)/1.12 'David Libre','Frank Ruhl Libre',serif;letter-spacing:.01em;white-space:nowrap;margin:calc(var(--u)*.8125) 0 calc(var(--u)*.625)}
+html.theme-skyline .sky-ent .sky-lat{display:block}
+html.theme-skyline .sky-ds{display:block;font:300 max(12px,calc(var(--u)*.875))/1.5 'Heebo',sans-serif;color:rgba(228,216,195,.82)}
+html.theme-skyline .sky-ent:hover .sky-he,html.theme-skyline .sky-ent:focus-visible .sky-he{color:#DAC6A4}
+html.theme-skyline .sky-ent:hover::after,html.theme-skyline .sky-ent:focus-visible::after{opacity:1}
+html.theme-skyline .sky-ent:focus{outline:none}
+.sky-gr .sky-e{display:none}
+html[dir=ltr] .sky-gr .sky-e{display:inline}
+html[dir=ltr] .sky-gr .sky-h,html[dir=ltr] .sky-gr .sky-ent .sky-lat{display:none}
+html[dir=ltr] .sky-gr .sky-title,html[dir=ltr] .sky-gr .sky-he{font-family:'Cormorant Garamond',serif;font-weight:500}
+html[dir=ltr] .sky-gr .sky-trio{direction:ltr}
+html[dir=ltr] .sky-gr .sky-title{font-size:calc(var(--u)*5.6);line-height:1}
+html.theme-skyline #greeceMapFrame{background:#0C0B0A}
+html.theme-skyline .mm-tab.active{color:#0C0B0A}
+html.theme-skyline .map-modal{background:rgba(12,11,10,.96)}
+html.theme-skyline .mm-tab,html.theme-skyline .mm-close{border-color:rgba(218,198,164,.35);color:#FDF8F2}
+html.theme-skyline .pir-modal{background:rgba(12,11,10,.44)}
+html.theme-skyline .pir-img-modal{background:rgba(12,11,10,.95)}
+html.theme-skyline .pir-card,html.theme-skyline .pir-card-wide,html.theme-skyline .gr-info-card{background:linear-gradient(160deg,rgba(78,56,21,.36),rgba(12,11,10,.54));border-color:rgba(218,198,164,.42)}
+html.theme-skyline .pir-card-title{color:#FDF8F2}
+html.theme-skyline .pir-list li{color:#FDF8F2}
+html.theme-skyline .pir-list li::before{background:#DAC6A4}
+html.theme-skyline .pir-x{background:rgba(12,11,10,.72);color:#DAC6A4;border-color:rgba(218,198,164,.5)}
+html.theme-skyline .pir-x:hover{background:#DAC6A4;color:#0C0B0A}
+html.theme-skyline .pir-sq{background:#0C0B0A;border-color:rgba(218,198,164,.4)}
+html.theme-skyline .pir-sq::after{background:linear-gradient(180deg,rgba(12,11,10,.22),rgba(12,11,10,.72))}
+html.theme-skyline .pir-sq:hover{border-color:#DAC6A4}
+html.theme-skyline .gr-hs:hover{background:radial-gradient(ellipse at center,rgba(218,198,164,.32),rgba(218,198,164,0) 72%);box-shadow:0 0 46px 5px rgba(218,198,164,.3)}
+</style>
+<script id="skyline-theme-js">
+(function(){
+  var GR="<div class=\"sky-core\"><img src=\"skyline-logo.png\" alt=\"SKYLINE\"><div class=\"sky-title\"><span class=\"sky-h\">יוון</span><span class=\"sky-e\">Greece</span></div><div class=\"sky-lat\"><span class=\"sky-h\">Greece</span><span class=\"sky-e\">Athens · Kallithea</span></div></div><div class=\"sky-trio\"><button type=\"button\" class=\"sky-ent\" onclick=\"openGreeceMap('transport')\"><span class=\"sky-lat\">The Map</span><span class=\"sky-he\"><span class=\"sky-h\">מפה</span><span class=\"sky-e\">The Map</span></span><span class=\"sky-ds\"><span class=\"sky-h\">אתונה · קליתאה · פיראוס</span><span class=\"sky-e\">Athens · Kallithea · Piraeus</span></span></button><button type=\"button\" class=\"sky-ent\" onclick=\"openGrTrends()\"><span class=\"sky-lat\">Data &amp; Trends</span><span class=\"sky-he\"><span class=\"sky-h\">נתונים ומגמות</span><span class=\"sky-e\">Data &amp; Trends</span></span><span class=\"sky-ds\"><span class=\"sky-h\">מדד הנדל״ן · מדד התיירות</span><span class=\"sky-e\">Real-estate index · Tourism index</span></span></button><button type=\"button\" class=\"sky-ent\" onclick=\"openAthData()\"><span class=\"sky-lat\">General Information</span><span class=\"sky-he\"><span class=\"sky-h\">מידע כללי</span><span class=\"sky-e\">General Information</span></span><span class=\"sky-ds\"><span class=\"sky-h\">מיסוי · תיירות · משכנתאות · גולדן ויזה</span><span class=\"sky-e\">Taxation · Tourism · Mortgages · Golden Visa</span></span></button></div>";
+  function build(){ try{ var g=document.getElementById("greece"); if(!g||g.querySelector(".sky-gr")) return; var d=document.createElement("div"); d.className="sky-gr"; d.innerHTML=GR; g.appendChild(d); }catch(e){} }
+  function set(t){ try{ var on=t==="skyline"; document.documentElement.classList.toggle("theme-skyline", on); if(on) build(); }catch(e){} }
+  var m=/[#&]theme=([a-z]+)/i.exec(location.hash||""); if(m) set(m[1]);
+  window.addEventListener("message",function(e){ var d=e&&e.data; if(d&&d.type==="maoz-theme"&&e.source===window.parent) set(String(d.theme||"")); });
+})();
+</script>
+<!-- skyline-theme:end -->
 <script id="harbour-i18n">
 (function(){
   var HE=/[\u0590-\u05FF]/;
