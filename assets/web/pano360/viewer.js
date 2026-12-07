@@ -364,9 +364,13 @@ function markThumb() {
 
 /* ------------------------------------------------------------------ picture box */
 const box = $('#box'), boxImg = $('#boxImg');
-function openBox(src) { boxImg.src = src; box.hidden = false; }
+let boxAt = 0;
+function openBox(src) { boxImg.src = src; box.hidden = false; boxAt = performance.now(); }
 function closeBox() { box.hidden = true; boxImg.removeAttribute('src'); }
-box.addEventListener('click', (e) => { if (e.target !== boxImg) closeBox(); });
+// A click anywhere closes the picture - on the picture itself too (his ask, 2026-12-07: the vendor's tour closed that
+// way, and the picture fills most of the screen, so "outside it" was hard to find). Not in the first moment after it
+// opens: on a touch screen the tap that opened it sends its click after the picture is already under the finger.
+box.addEventListener('click', () => { if (performance.now() - boxAt > 350) closeBox(); });
 
 /* ------------------------------------------------------------------ input */
 const ptrs = new Map();

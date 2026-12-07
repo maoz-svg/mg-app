@@ -1,0 +1,422 @@
+<!doctype html>
+<!--
+  השווקים שלנו - the app's main screen (his ask, 2026-12-07: "מסך מפה עולמי בדיוק כמו באתר שלנו").
+  The website's markets map (maoz-g.com, the "השקעות" stop of the home page) as it stands there once the page has
+  settled: the graded satellite map, Portugal / Greece / Israel lifted and edged in gold, their names above them, the
+  title. The engine is world/map.js (the site's own, without its scroll story). The site's white foot with the
+  invitation is not here (his ask, same day): in its place, at the bottom, two glass cards - "מי אנחנו" and
+  "מועדון המשקיעים" - which ask the shell to open those two pages.
+
+  A click on Greece or Israel pushes in over the country and tells the shell (src/app/screens/world.ts), which opens
+  the menu with that country's projects. Portugal writes COMING SOON on the screen and stays on the map.
+
+  The page is a document of its own inside the shell (like harbour.html and the planning map): it takes the language
+  and show / hide over postMessage, and answers 'shown' once a real picture is on screen, so the shell's veil never
+  lifts onto an empty frame. Opened on its own (no shell around it) it simply shows itself.
+
+  The picture: NASA GIBS (Blue Marble) and Sentinel-2 cloudless by EOX (CC BY 4.0). The website prints that credit
+  under the map; here the line was taken off the screen at his ask (2026-12-07) - the licence still wants the credit
+  shown somewhere in the app, which is an open question to him.
+
+  Only transform and opacity move here (scripts/style-guard.mjs): the words fade and slide, nothing is repainted.
+-->
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>השווקים שלנו</title>
+<style>
+  /* the site's two faces: Heebo for Hebrew (the thin 100 for the country names), Cinzel wherever English appears.
+     'MAOZ Latin' is the same Cinzel limited to letters and set a little smaller, for a Latin word in a Hebrew line. */
+  @font-face { font-family: 'Heebo'; font-style: normal; font-weight: 100 900; font-display: block;
+    src: url('world/fonts/heebo-var-he.woff2') format('woff2');
+    unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+  @font-face { font-family: 'Heebo'; font-style: normal; font-weight: 100 900; font-display: block;
+    src: url('world/fonts/heebo-var-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'Cinzel'; font-style: normal; font-weight: 400 900; font-display: block;
+    src: url('world/fonts/cinzel-latin.woff2') format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+  @font-face { font-family: 'MAOZ Latin'; font-style: normal; font-weight: 400 900; font-display: block;
+    src: url('world/fonts/cinzel-latin.woff2') format('woff2');
+    unicode-range: U+0041-005A, U+0061-007A, U+00C0-00D6, U+00D8-00F6, U+00F8-00FF; size-adjust: 86%; }
+
+  :root {
+    --gold: #c8a766; --gold-ink: #9e833e; --cream: #fdfaea;
+    --he: 'MAOZ Latin', 'Heebo', system-ui, 'Segoe UI', sans-serif;
+    --en: 'Cinzel', 'Heebo', serif;
+    --gutter: clamp(20px, 4vw, 64px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #011410; color: var(--cream);
+    font-family: var(--he); font-weight: 100; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  [dir="ltr"] { font-family: var(--en); }
+
+  .stage { position: fixed; inset: 0; overflow: hidden; background: radial-gradient(80% 70% at 50% 50%, #0b3b2d, #021c15 75%); }
+  .map-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; will-change: transform; }
+
+  .map-ui { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+  .map-ui::before { /* frames the map like a lit table top, and darkens the sky behind the title */
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(78% 72% at 50% 56%, transparent 42%, rgba(2, 28, 21, .55) 78%, rgba(1, 16, 12, .9) 100%),
+      linear-gradient(to bottom, rgba(1, 16, 12, .72), rgba(1, 16, 12, 0) 34%);
+  }
+
+  .map-caption {
+    position: absolute; left: 0; right: 0; top: clamp(100px, 12vh, 124px);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+    opacity: 0; will-change: transform, opacity;
+  }
+  .map-caption .eyebrow {
+    font-family: var(--en); font-weight: 400; font-size: clamp(12px, 1.1vw, 15px); letter-spacing: .55em; padding-left: .55em;
+    background: linear-gradient(90deg, #a5844a, #f3dfa8 50%, #c8a766); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .map-caption h2 {
+    margin: 0; font-family: var(--he); font-weight: 500; font-size: clamp(32px, 3.08vw, 56px); line-height: 1; letter-spacing: .02em;
+    color: #f7efd3; text-shadow: 0 4px 40px rgba(1, 16, 12, .8), 0 0 60px rgba(200, 167, 102, .25);
+  }
+
+  /* country names: the word floating above the country on a fine gold stem */
+  .map-label {
+    position: absolute; left: 0; top: 0; opacity: 0; margin: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 4px 6px 18px; border: 0; background: none; cursor: pointer;
+    font-family: var(--he); font-weight: 100; font-size: clamp(28px, 2.8vw, 44px); letter-spacing: .05em; line-height: normal;
+    color: #f7efd3; text-shadow: 0 3px 22px rgba(1, 16, 12, .95), 0 0 3px rgba(1, 16, 12, .9);
+    will-change: transform, opacity;
+  }
+  .map-label small { font-family: var(--en); font-weight: 400; font-size: clamp(10px, .8vw, 12px); letter-spacing: .45em; padding-left: .45em; color: #e6d3a3; }
+  .map-label::after { /* the stem; it grows when the country is pointed at */
+    content: ''; position: absolute; left: 50%; bottom: 0; width: 1px; height: 20px; margin-left: -.5px;
+    background: linear-gradient(var(--gold), rgba(200, 167, 102, 0));
+    transform: scaleY(.8); transform-origin: 50% 0; transition: transform .4s ease;
+  }
+  .map-label::before { /* the gold light behind the name of the country pointed at (the site lights the letters) */
+    content: ''; position: absolute; left: -30%; right: -30%; top: -22%; bottom: 6%; z-index: -1; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(230, 200, 130, .30), rgba(230, 200, 130, 0) 100%);
+    opacity: 0; transition: opacity .4s ease;
+  }
+  .map-ui.live .map-label { pointer-events: auto; }
+  /* lit from the script (.hot), for the name and for the country alike: the names ride with the camera, and a
+     :hover on something that moves flickers at its edge */
+  .map-label.hot, .map-label:focus-visible { color: #fff6dc; outline: none; }
+  .map-label.hot::before, .map-label:focus-visible::before { opacity: 1; }
+  .map-label.hot::after { transform: scaleY(1); }
+  html[lang="en"] .map-label { font-family: var(--en); font-weight: 400; font-size: clamp(22px, 2.1vw, 34px); letter-spacing: .14em; }
+  html[lang="en"] .map-label small { display: none; }
+  html[lang="en"] .map-caption h2 { font-family: var(--en); letter-spacing: .06em; }
+
+  /* the two doors at the bottom, each on its own pane of glass: who we are, and the investors' club */
+  .map-entries {
+    position: absolute; left: 0; right: 0; bottom: clamp(30px, 5vh, 60px); z-index: 4;
+    display: flex; justify-content: center; gap: clamp(16px, 2vw, 30px); padding: 0 var(--gutter);
+    opacity: 0; will-change: transform, opacity;
+  }
+  .map-entry {
+    position: relative; flex: 0 1 clamp(260px, 25vw, 430px); margin: 0; cursor: pointer; outline: none;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: clamp(14px, 1.9vh, 22px) clamp(18px, 1.8vw, 30px) clamp(15px, 2vh, 24px);
+    border: 1px solid rgba(232, 208, 150, .26); border-radius: 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .11), rgba(255, 255, 255, .035) 46%, rgba(1, 20, 15, .16));
+    -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(1, 16, 12, .3), 0 18px 44px -22px rgba(0, 0, 0, .8);
+    color: #f7efd3; font-family: var(--he);
+  }
+  .map-entry::after { /* the pane catching the light when it is pointed at: only its opacity moves */
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+    border: 1px solid rgba(240, 214, 150, .85);
+    background: radial-gradient(120% 140% at 50% 0%, rgba(240, 214, 150, .2), rgba(240, 214, 150, 0) 62%);
+    opacity: 0; transition: opacity .45s ease;
+  }
+  .map-entry.hot::after, .map-entry:focus-visible::after { opacity: 1; }
+  .map-entry .e-title { font-weight: 300; font-size: clamp(20px, 1.75vw, 30px); line-height: 1.15; letter-spacing: .03em; color: #fbf4dc;
+    text-shadow: 0 2px 18px rgba(1, 16, 12, .6); }
+  .map-entry.hot .e-title, .map-entry:focus-visible .e-title { color: #f3dfa8; }
+  .map-entry .e-rule { display: block; width: 44px; height: 1px; margin: clamp(7px, 1vh, 11px) auto clamp(6px, .9vh, 10px);
+    background: linear-gradient(90deg, rgba(200, 167, 102, 0), var(--gold), rgba(200, 167, 102, 0));
+    transform: scaleX(.6); transition: transform .6s cubic-bezier(.22, .61, .36, 1); }
+  .map-entry.hot .e-rule, .map-entry:focus-visible .e-rule { transform: scaleX(1.5); }
+  .map-entry .e-line { font-family: 'Heebo', sans-serif; font-weight: 300; font-size: clamp(12.5px, .95vw, 16px); line-height: 1.5; letter-spacing: .02em; color: rgba(247, 239, 211, .8); }
+  .map-entry .e-latin { font-family: var(--en); font-weight: 400; font-size: clamp(10px, .78vw, 12.5px); letter-spacing: .34em; padding-left: .34em; margin-top: 2px; color: #e6d3a3; }
+  .map-ui.live .map-entry { pointer-events: auto; }
+  html[lang="en"] .map-entry .e-title { font-family: var(--en); font-weight: 400; font-size: clamp(17px, 1.4vw, 24px); letter-spacing: .12em; }
+
+  /* Portugal: COMING SOON, written over the map */
+  .soon {
+    position: absolute; left: 50%; top: 50%; z-index: 5; width: max-content; max-width: 92vw;
+    display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 1.6vh, 18px); text-align: center;
+    opacity: 0; transform: translate(-50%, -50%) translate3d(0, 14px, 0);
+    transition: opacity .6s ease, transform .9s cubic-bezier(.22, .61, .36, 1); will-change: transform, opacity;
+  }
+  .soon.on { opacity: 1; transform: translate(-50%, -50%); }
+  .soon::before { /* a pool of the map's own dark behind the words, so they read over land and sea alike */
+    content: ''; position: absolute; z-index: -1; left: -32%; right: -32%; top: -110%; bottom: -110%; pointer-events: none;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(1, 16, 12, .86), rgba(1, 16, 12, .5) 46%, rgba(1, 16, 12, 0) 100%);
+  }
+  .soon-name { display: flex; align-items: center; gap: clamp(14px, 1.6vw, 22px);
+    font-family: var(--he); font-weight: 100; font-size: clamp(22px, 2.2vw, 34px); letter-spacing: .08em; color: #f7efd3; }
+  .soon-name i { display: block; width: clamp(34px, 4.4vw, 64px); height: 1px; background: linear-gradient(90deg, rgba(200, 167, 102, 0), var(--gold)); }
+  .soon-name i:last-child { background: linear-gradient(90deg, var(--gold), rgba(200, 167, 102, 0)); }
+  html[lang="en"] .soon-name { font-family: var(--en); font-weight: 400; font-size: clamp(16px, 1.5vw, 24px); letter-spacing: .3em; }
+  .soon strong {
+    font-family: var(--en); font-weight: 400; font-size: clamp(36px, 4.8vw, 84px); line-height: 1.05; letter-spacing: .26em; padding-left: .26em; white-space: nowrap;
+    background: linear-gradient(90deg, #a5844a, #f3dfa8 50%, #c8a766); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* a machine that cannot draw the map (no WebGL): the same screen without the picture, the names in a row */
+  .stage.flat .map-canvas { display: none; }
+  .stage.flat .map-caption, .stage.flat .map-entries { opacity: 1; transform: none; }
+  .stage.flat .map-entry { pointer-events: auto; }
+  .stage.flat .map-labels { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; gap: clamp(40px, 9vw, 150px); }
+  .stage.flat .map-label { position: relative; opacity: 1; pointer-events: auto; }
+
+  @media (max-width: 760px) {
+    .map-label { font-size: 24px; }
+    .map-caption h2 { font-size: 34px; }
+    .soon strong { letter-spacing: .16em; padding-left: .16em; }
+    .map-entries { bottom: 30px; gap: 10px; }
+    .map-entry { padding: 10px 12px 12px; border-radius: 14px; }
+    .map-entry .e-line { display: none; }
+    .map-entry .e-rule { margin: 6px auto 0; }
+  }
+  @media (max-height: 520px) { /* a phone on its side: the cards are a title each, and stay clear of the countries */
+    .map-entries { bottom: 26px; }
+    .map-entry { padding: 9px 16px 10px; }
+    .map-entry .e-line, .map-entry .e-rule { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .soon, .map-label::after, .map-label::before, .map-entry::after, .map-entry .e-rule { transition-duration: .01s; }
+  }
+</style>
+<style>@media (pointer:coarse){ html, body { touch-action: pan-x pan-y; } }</style><script>if(matchMedia('(pointer: coarse)').matches){['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});}</script></head>
+<body>
+<div class="stage">
+  <canvas class="map-canvas"></canvas>
+  <div class="map-ui">
+    <div class="map-caption">
+      <span class="eyebrow" dir="ltr">OUR INVESTMENT MARKETS</span>
+      <h2 data-t="title">השווקים שלנו</h2>
+    </div>
+    <div class="map-labels">
+      <button class="map-label" type="button" tabindex="-1" data-code="il"><span data-t="il">ישראל</span><small dir="ltr">ISRAEL</small></button>
+      <button class="map-label" type="button" tabindex="-1" data-code="gr"><span data-t="gr">יוון</span><small dir="ltr">GREECE</small></button>
+      <button class="map-label" type="button" tabindex="-1" data-code="pt"><span data-t="pt">פורטוגל</span><small dir="ltr">PORTUGAL</small></button>
+    </div>
+    <div class="soon" role="status" aria-live="polite">
+      <span class="soon-name"><i></i><span data-t="pt">פורטוגל</span><i></i></span>
+      <strong dir="ltr">COMING SOON</strong>
+    </div>
+    <div class="map-entries">
+      <button class="map-entry" type="button" tabindex="-1" data-panel="about">
+        <span class="e-title" data-t="about">מי אנחנו</span><i class="e-rule" aria-hidden="true"></i>
+        <span class="e-line" data-t="about1">הפרופיל שלנו, הניסיון</span>
+        <span class="e-line" data-t="about2">המעטפת המלאה לעסקה</span>
+      </button>
+      <button class="map-entry" type="button" tabindex="-1" data-panel="clubs">
+        <span class="e-title" data-t="clubs">מועדון המשקיעים</span><i class="e-rule" aria-hidden="true"></i>
+        <span class="e-line" data-t="clubs1">תנאים, הטבות ומסלולי חברות</span>
+        <span class="e-line e-latin" dir="ltr">FOUNDERS CLUB</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { createMap } from './world/map.js';
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('.map-canvas'), ui = $('.map-ui'), caption = $('.map-caption'), soon = $('.soon'), entries = $('.map-entries');
+const doors = [...document.querySelectorAll('.map-entry')];
+const labels = Object.fromEntries([...document.querySelectorAll('.map-label')].map((b) => [b.dataset.code, b]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const framed = window.parent !== window;
+// the shell is a different origin (file://, or the app's own scheme): nothing private goes over, only these few words
+const tell = (type, extra) => { if (framed) window.parent.postMessage({ mz: 'world', type, ...extra }, '*'); };
+
+/* ---------- language (the site's own Hebrew and English pages) ---------- */
+const TEXT = {
+  he: { title: 'השווקים שלנו', il: 'ישראל', gr: 'יוון', pt: 'פורטוגל',
+    about: 'מי אנחנו', about1: 'הפרופיל שלנו, הניסיון', about2: 'המעטפת המלאה לעסקה',
+    clubs: 'מועדון המשקיעים', clubs1: 'תנאים, הטבות ומסלולי חברות' },
+  // the cards' English is the menu's own (src/i18n.ts)
+  en: { title: 'Where We Invest', il: 'Israel', gr: 'Greece', pt: 'Portugal',
+    about: 'About us', about1: 'Our profile, our experience', about2: 'The full envelope for the transaction',
+    clubs: 'Investors Club', clubs1: 'Terms, benefits and membership tracks' },
+};
+function setLang(l) {
+  const lang = l === 'en' ? 'en' : 'he';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  document.title = TEXT[lang].title;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = TEXT[lang][el.dataset.t]; });
+  doors.forEach((b) => b.classList.remove('hot')); // the two cards change sides with the language
+  measure();
+}
+
+/* ---------- the map ---------- */
+let map = null;
+let shown = false;      // the shell has this screen up
+let k = 0, goal = 0;    // 0: the bare map; 1: settled - countries lifted, the words in
+let kSpeed = 1 / 1.25;  // per second
+let W = innerWidth, H = innerHeight;
+let busy = false;       // a country was chosen: nothing else answers until the screen is shown again
+let soonTimer = 0;
+
+function measure() {
+  W = innerWidth; H = innerHeight;
+  place(true);
+}
+
+let lastKey = '';
+function place(force) {
+  const e = 1 - Math.pow(1 - k, 3); // eases out as it arrives
+  const key = k.toFixed(4);
+  if (force || key !== lastKey) {
+    lastKey = key;
+    caption.style.opacity = e.toFixed(3);
+    caption.style.transform = `translate3d(0, ${((1 - e) * -14).toFixed(1)}px, 0)`;
+    // the two cards rise into place with the title, and step aside with it when a country is chosen
+    entries.style.opacity = e.toFixed(3);
+    entries.style.transform = `translate3d(0, ${((1 - e) * 22).toFixed(1)}px, 0)`;
+    ui.classList.toggle('live', k > .95 && !busy);
+  }
+  if (!map) return;
+  const tab = k > .95 && !busy ? 0 : -1; // only names that can be seen are in the Tab order
+  for (const d of doors) if (d.tabIndex !== tab) d.tabIndex = tab;
+  for (const [code, b] of Object.entries(labels)) {
+    if (b.tabIndex !== tab) b.tabIndex = tab;
+    const p = map.screenOf(code);
+    if (!p) continue;
+    const half = (b.offsetWidth || 90) / 2 + 8; // keep the name on screen near the edges
+    const x = clamp(p.x, half, W - half);
+    b.style.opacity = e.toFixed(3);
+    b.style.transform = `translate3d(${x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 10px)) translate3d(0, ${((1 - e) * 12).toFixed(1)}px, 0)`;
+  }
+}
+
+function onFrame(dt) {
+  if (k !== goal) {
+    const step = reduce() ? 1 : dt * kSpeed;
+    k = goal > k ? Math.min(goal, k + step) : Math.max(goal, k - step);
+  }
+  // on the way in to a country the words step aside, but the countries stay lifted and edged in gold
+  map.setRise(busy ? 1 : 1 - Math.pow(1 - k, 2));
+  map.setInteractive(shown && !busy && k > .95);
+  place(false);
+}
+
+function hideSoon() { clearTimeout(soonTimer); soon.classList.remove('on'); }
+
+function choose(code) {
+  if (!map) { // no picture on this machine: the names alone still lead where they should
+    if (code === 'pt') { soon.classList.add('on'); clearTimeout(soonTimer); soonTimer = setTimeout(hideSoon, 3200); }
+    else if (shown && !busy) { busy = true; hideSoon(); tell('select', { code }); }
+    return;
+  }
+  if (busy || !shown || k < .95) return;
+  if (code === 'pt') { // the next market: the words, and the map stays
+    soon.classList.add('on');
+    clearTimeout(soonTimer);
+    soonTimer = setTimeout(hideSoon, 3200);
+    return;
+  }
+  hideSoon();
+  busy = true;
+  map.setInteractive(false);
+  Object.values(labels).forEach((b) => b.classList.remove('hot'));
+  goal = 0; kSpeed = 1 / .7; // the words step aside while the camera goes in
+  const dur = reduce() ? 300 : 1500;
+  // the shell's veil takes ~0.4 s to close: it is asked for early, so it closes over the end of the flight
+  setTimeout(() => tell('select', { code }), Math.max(0, dur - 520));
+  map.flyOver(code, dur).then(() => {
+    if (!framed) setTimeout(() => show(), 900); // on its own: come back, so the page can be tried
+  });
+}
+
+async function show() {
+  shown = true; busy = false;
+  hideSoon();
+  if (!map) { tell('shown'); return; }
+  map.reset();
+  k = 0; goal = 0; lastKey = '';
+  map.setRise(0);
+  map.resize(); measure();
+  map.draw();
+  map.start();
+  // two real frames, then the answer: the veil lifts onto the map, and only then do the words come in
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  tell('shown');
+  setTimeout(() => { if (shown && !busy) { kSpeed = 1 / 1.25; goal = 1; } }, 420);
+}
+function hide() {
+  shown = false;
+  hideSoon();
+  if (map) { map.setInteractive(false); map.stop(); }
+}
+
+addEventListener('message', (ev) => {
+  if (!framed || ev.source !== window.parent) return;
+  const d = ev.data;
+  if (!d || d.mz !== 'world') return;
+  if (d.type === 'lang') setLang(d.lang);
+  else if (d.type === 'show') { if (d.lang) setLang(d.lang); show(); }
+  else if (d.type === 'hide') hide();
+  // one of the shell's own pages is open over the map (who we are, the club): nothing is drawn behind it
+  else if (d.type === 'pause') { doors.forEach((b) => b.classList.remove('hot')); if (map) { map.setInteractive(false); map.stop(); } }
+  else if (d.type === 'resume') { if (shown && map && !map.running) map.start(); }
+});
+addEventListener('resize', () => { if (map) { map.resize(); measure(); if (!map.running) map.draw(); } });
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hideSoon(); });
+
+for (const [code, b] of Object.entries(labels)) {
+  b.addEventListener('pointerenter', () => map?.setHover(code));
+  b.addEventListener('pointerleave', () => map?.setHover(null));
+  b.addEventListener('focus', () => map?.setHover(code));
+  b.addEventListener('blur', () => map?.setHover(null));
+  b.addEventListener('click', () => choose(code));
+}
+
+// the two cards: the pages themselves are the shell's, so it is only asked for them
+for (const b of doors) {
+  // lit by a real move only: when a page closes over the map the browser re-hovers whatever lies at the pointer's
+  // last place here (enter / over, never a move), and the card that was pressed would light up with no pointer on it
+  b.addEventListener('pointermove', () => { if (!b.classList.contains('hot')) b.classList.add('hot'); });
+  b.addEventListener('pointerleave', () => b.classList.remove('hot'));
+  b.addEventListener('click', () => {
+    if (!shown || busy || (map && k < .95)) return;
+    b.classList.remove('hot'); b.blur();
+    hideSoon();
+    tell('panel', { panel: b.dataset.panel });
+  });
+}
+
+setLang(new URLSearchParams(location.search).get('lang'));
+
+(async () => {
+  try {
+    map = await createMap(canvas, {
+      onHover: (code) => Object.entries(labels).forEach(([c, b]) => b.classList.toggle('hot', c === code)),
+      onSelect: choose,
+      onFrame,
+    });
+    await (document.fonts?.ready ?? Promise.resolve());
+    map.resize(); measure();
+    map.warm();
+    tell('ready');
+    if (!framed) show();
+  } catch (err) {
+    // no WebGL here (or a file is missing): the screen still works - the title, the three names in a row, the two cards
+    console.warn('world map unavailable', err);
+    map = null;
+    document.querySelector('.stage').classList.add('flat');
+    k = 1; goal = 1; measure();
+    doors.forEach((b) => { b.tabIndex = 0; });
+    tell('failed');
+    if (!framed) show();
+  }
+})();
+</script>
+</body>
+</html>
