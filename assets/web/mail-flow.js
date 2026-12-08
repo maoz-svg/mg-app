@@ -17,8 +17,19 @@
    window.MaozMailFlow.probe(cb)            -> cb(available)
    window.MaozMailFlow.run(opts)            -> Promise, resolves when the flow is over
      opts = { bytes: ArrayBuffer, fileName, label (what the booklet is, for the dialogs),
-              compose({names, number, gender}) -> {subject, text},
-              deck: false | 'north' | 'harbour', saveAs: function () }
+              compose({names, number, gender, lang, deck}) -> {subject, text},
+              deck: false | 'north' | 'harbour', saveAs: function (book) }
+
+   2026-12-08 (his ask, the North Quarter): the whole send in English, and the deck by choice - done the way
+   the Harbour's flow does it (his pointer the same day: "look how it is there").
+     opts.lang    'he' | 'en' - the page's language, which is the booklet's. The send follows it, as in the
+                  Harbour: English = the letter (compose({lang:'en'})), the signature card and, to begin with,
+                  the deck, all in English; the man / woman / several step is Hebrew's alone.
+     opts.decks   [{ id, lang, name, bytes }] - the decks on offer (name = the attachment's file name, as
+                  electron/mail.cjs gives it). With it a step before the preview asks which to attach, with the
+                  Harbour's ticks: one or both - and, his ask for this flow, none (compose then gets deck:false
+                  and says nothing of a deck). The preview's "change presentations" link comes back to it.
+   Without those two the flow is what it was. saveAs gets the booklet ({bytes, fileName}).
    Plain ES5. */
 (function () {
   'use strict';
@@ -50,6 +61,16 @@
     '.mf-att{font-size:13px;color:#cfd9e2;margin:0 0 10px;line-height:1.6}',
     '.mf-body{width:100%;box-sizing:border-box;min-height:260px;padding:10px 12px;border-radius:10px;border:1px solid rgba(216,180,106,.5);background:rgba(255,255,255,.07);color:#fff;font:14px/1.55 "Heebo","Assistant",sans-serif;direction:rtl;text-align:right;resize:vertical;outline:none}',
     '.mf-body:focus{border-color:#d8b46a}',
+    '.mf-body.mf-ltr{direction:ltr;text-align:left}',
+    // the deck ticks: the Harbour's (.mail-decks / .mail-deck / .mail-tick in scripts/edit-harbour-mail-send.mjs)
+    '.mf-decks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 4px}',
+    '.mf-deck{display:inline-flex;align-items:center;gap:10px;min-width:150px;padding:11px 16px;border-radius:12px;border:1px solid rgba(216,180,106,.45);background:rgba(255,255,255,.06);color:#e8eef2;font:600 15px "Heebo","Assistant",sans-serif;cursor:pointer;text-align:start}',
+    '.mf-deck.on{border-color:#d8b46a;background:rgba(216,180,106,.16)}',
+    '.mf-deck:focus-visible{outline:2px solid #d8b46a;outline-offset:2px}',
+    '.mf-tick{flex:none;width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(216,180,106,.7);display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}',
+    '.mf-deck.on .mf-tick{background:#d8b46a;border-color:#d8b46a}',
+    '.mf-deck.on .mf-tick::after{content:"";width:5px;height:9px;border:solid #0b1d2e;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}',
+    '.mf-deck-mb{font-weight:400;font-size:12px;color:rgba(207,217,226,.7)}',
     '.mf-sig{margin:2px 0 4px}',
     '.mf-sig img{display:block;width:260px;max-width:100%;height:auto;border-radius:6px;border:1px solid rgba(216,180,106,.35)}',
     '.mf-link{background:none;border:0;color:rgba(240,233,216,.6);font-size:13px;text-decoration:underline;cursor:pointer;font-family:"Heebo","Assistant",sans-serif;padding:0}',
@@ -70,7 +91,7 @@
     'html[dir=ltr] .mf-card{text-align:left}',
     'html[dir=ltr] .mf-card h3,html[dir=ltr] .mf-card p,html[dir=ltr] .mf-card .mf-lbl{unicode-bidi:plaintext;text-align:start}',
     'html[dir=ltr] .mf-card .mf-sample{text-align:center}',
-    'html.mini-cursor-on .mf-btn,html.mini-cursor-on .mf-opt,html.mini-cursor-on .mf-link{cursor:pointer!important}'
+    'html.mini-cursor-on .mf-btn,html.mini-cursor-on .mf-opt,html.mini-cursor-on .mf-deck,html.mini-cursor-on .mf-link{cursor:pointer!important}'
   ].join('');
   function css() { if (!document.getElementById('mfCss')) { var s = document.createElement('style'); s.id = 'mfCss'; s.textContent = CSS; document.head.appendChild(s); } }
 
@@ -139,7 +160,7 @@
   }
 
   function askSend(o) {
-    return dialog('<h3>לשלוח את החוברת במייל?</h3><p>' + esc(o.label) + ' מוכנה. אפשר לשלוח אותה ללקוח ישירות מהתיבה ' + ltr('info@maoz-group.com') + (o.deck ? ', יחד עם מצגת המשקיעים' : '') + '.</p>' +
+    return dialog('<h3>לשלוח את החוברת במייל?</h3><p>' + esc(o.label) + ' מוכנה. אפשר לשלוח אותה ללקוח ישירות מהתיבה ' + ltr('info@maoz-group.com') + ((o.deck || o.decks) ? ', יחד עם מצגת המשקיעים' : '') + '.</p>' +
       '<div class="mf-btns"><button type="button" class="mf-btn mf-yes" data-v="yes">כן, לשלוח במייל</button><button type="button" class="mf-btn mf-no" data-v="no">לא, רק לשמור</button></div>',
       function (c, close) { c.querySelector('[data-v="yes"]').onclick = function () { close('yes'); }; c.querySelector('[data-v="no"]').onclick = function () { close('no'); }; });
   }
@@ -165,12 +186,33 @@
         paint();
       });
   }
+  // which investor decks go with the mail (2026-12-08): the Harbour's step - a tick per language, one or both -
+  // and, his ask for this flow, none: with both ticks off the button says so and the mail goes without a deck.
+  // picked = the ids ticked to begin with (at first the deck in the page's language). Resolves {ids} or null.
+  function askDecks(decks, picked) {
+    function tick(d) {
+      var t = picked.indexOf(d.id) !== -1;
+      return '<button type="button" class="mf-deck' + (t ? ' on' : '') + '" data-deck="' + esc(d.id) + '" aria-pressed="' + t + '"><span class="mf-tick"></span><span>' + (d.lang === 'en' ? 'English' : 'עברית') + '</span><span class="mf-deck-mb">' + ltr(mb(d.bytes)) + '</span></button>';
+    }
+    return dialog('<h3>באיזו שפה לצרף את מצגת המשקיעים?</h3><p>המצגת מצורפת למייל אוטומטית. אפשר לסמן אחת או את שתיהן. בלי סימון - המייל יישלח בלי מצגת.</p>' +
+      '<div class="mf-decks">' + decks.map(tick).join('') + '</div>' +
+      '<div class="mf-btns"><button type="button" class="mf-btn mf-yes" id="mfDeckGo">המשך</button><button type="button" class="mf-btn mf-no" data-cancel>ביטול</button></div>',
+      function (c, close) {
+        var go = c.querySelector('#mfDeckGo'), ticks = c.querySelectorAll('.mf-deck');
+        function ids() { return Array.prototype.filter.call(ticks, function (b) { return b.classList.contains('on'); }).map(function (b) { return b.getAttribute('data-deck'); }); }
+        function paint() { var t = ids().length ? 'המשך' : 'המשך בלי מצגת'; if (go.textContent !== t) go.textContent = t; }
+        Array.prototype.forEach.call(ticks, function (b) { b.onclick = function () { var t = !b.classList.contains('on'); b.classList.toggle('on', t); b.setAttribute('aria-pressed', String(t)); paint(); }; });
+        go.onclick = function () { close({ ids: ids() }); };
+        paint();
+      });
+  }
   function parseAddrs(s) { return String(s || '').split(/[\s,;]+/).map(function (a) { return a.trim(); }).filter(Boolean); }
   var ADDR = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   function askRecipients(who, prev) {
-    var plural = who.number === 'p', female = who.gender === 'f';
+    var plural = who.number === 'p', female = who.gender === 'f', en = !!who.en;
     return dialog('<h3>פרטי הנמענים</h3>' +
-      '<label class="mf-lbl">' + (plural ? 'שמות הנמענים כפי שיופיעו בפתיחה' : 'שם הנמען כפי שיופיע בפתיחה') + '</label><input class="mf-input" id="mfNames" dir="rtl" autocomplete="off" placeholder="' + (plural ? 'יחיאל ורחל' : (female ? 'יהל' : 'יחיאל')) + '" value="' + esc(prev && prev.names || '') + '">' +
+      (en ? '<label class="mf-lbl">השם באנגלית, כפי שיופיע בפתיחה</label><input class="mf-input" id="mfNames" dir="ltr" autocomplete="off" placeholder="John" value="' + esc(prev && prev.names || '') + '">'
+        : '<label class="mf-lbl">' + (plural ? 'שמות הנמענים כפי שיופיעו בפתיחה' : 'שם הנמען כפי שיופיע בפתיחה') + '</label><input class="mf-input" id="mfNames" dir="rtl" autocomplete="off" placeholder="' + (plural ? 'יחיאל ורחל' : (female ? 'יהל' : 'יחיאל')) + '" value="' + esc(prev && prev.names || '') + '">') +
       '<label class="mf-lbl">' + (plural ? 'כתובות המייל של הלקוחות' : (female ? 'כתובת המייל של הלקוחה' : 'כתובת המייל של הלקוח')) + '</label><input class="mf-input" id="mfTo" dir="ltr" type="text" autocomplete="off" inputmode="email" placeholder="name@example.com" value="' + esc(prev && prev.to ? prev.to.join(', ') : '') + '">' +
       '<label class="mf-lbl">מיילים נוספים (עותק)</label><input class="mf-input" id="mfCc" dir="ltr" type="text" autocomplete="off" inputmode="email" placeholder="lawyer@example.com, partner@example.com" value="' + esc(prev && prev.cc ? prev.cc.join(', ') : '') + '">' +
       '<p class="mf-err" id="mfErr"></p>' +
@@ -190,23 +232,34 @@
         Array.prototype.forEach.call(c.querySelectorAll('input'), function (i) { i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } }); });
       });
   }
-  var DECK_MB = { harbour: 5331159, north: 3236146 };
+  var DECK_MB = { harbour: 5331159, north: 3236146, 'north-en': 3305753 };
+  // the decks that go with this send, as the main process wants them, and their weight
+  function deckIds(ctx) { return ctx.opts.decks ? (ctx.decks || []) : (ctx.opts.deck ? [ctx.opts.deck] : []); }
+  function deckBytes(ctx) { return deckIds(ctx).reduce(function (n, id) { return n + (DECK_MB[id] || 0); }, 0); }
   function askPreview(ctx, letter) {
+    var en = ctx.lang === 'en', D = en ? 'ltr' : 'rtl';
     // a Hebrew file name keeps its own direction (inside a left-to-right span its ".pdf" jumped)
     function name(s) { return '<span dir="auto" style="unicode-bidi:isolate">' + esc(s) + '</span>'; }
-    var att = [name(ctx.opts.fileName) + ' · ' + ltr(mb(ctx.opts.bytes.byteLength))];
-    if (ctx.opts.deck) att.push('מצגת משקיעים (מצורפת אוטומטית)');
+    var att = [name(ctx.book.fileName) + ' · ' + ltr(mb(ctx.book.bytes.byteLength))];
+    if (ctx.opts.decks) {
+      var chosen = ctx.opts.decks.filter(function (d) { return (ctx.decks || []).indexOf(d.id) !== -1; });
+      // the decks under the names the main process gives them (electron/mail.cjs DECKS), as the Harbour's preview does
+      att.push((chosen.length ? chosen.map(function (d) { return name(d.name) + ' · ' + ltr(mb(d.bytes)) + ' <span>(מצורפת אוטומטית)</span>'; }).join('<br>') : '<span>ללא מצגת</span>') + ' &nbsp; <button type="button" class="mf-link" id="mfDecks">שינוי המצגות</button>');
+    } else if (ctx.opts.deck) att.push('מצגת משקיעים (מצורפת אוטומטית)');
     return dialog('<h3>לפני השליחה</h3>' +
       '<p class="mf-meta">אל: ' + ltr(ctx.rec.to.join(', ')) + (ctx.rec.cc.length ? '<br>עותק: ' + ltr(ctx.rec.cc.join(', ')) : '') + '<br>מאת: ' + ltr('MAOZ GROUP <info@maoz-group.com>') + ' &nbsp; <button type="button" class="mf-link" id="mfEdit">עריכת הנמענים</button></p>' +
-      '<label class="mf-lbl">נושא</label><input class="mf-input" id="mfSubject" dir="rtl" value="' + esc(letter.subject) + '">' +
+      '<label class="mf-lbl">נושא</label><input class="mf-input" id="mfSubject" dir="' + D + '" value="' + esc(letter.subject) + '">' +
       '<label class="mf-lbl">קבצים מצורפים</label><p class="mf-att">' + att.join('<br>') + '</p>' +
-      '<label class="mf-lbl">תוכן המייל</label><textarea class="mf-body" id="mfBody" dir="rtl" rows="16"></textarea>' +
-      '<label class="mf-lbl">החתימה שתצורף בסוף המייל</label><div class="mf-sig"><img src="../mail/signature.png" alt="MAOZ GROUP"></div>' +
+      '<label class="mf-lbl">תוכן המייל</label><textarea class="mf-body' + (en ? ' mf-ltr' : '') + '" id="mfBody" dir="' + D + '" rows="16"></textarea>' +
+      '<label class="mf-lbl">החתימה שתצורף בסוף המייל</label><div class="mf-sig"><img src="../mail/' + (en ? 'signature-en.png' : 'signature.png') + '" alt="MAOZ GROUP"></div>' +
       '<p class="mf-err" id="mfErr"></p>' +
       '<div class="mf-btns"><button type="button" class="mf-btn mf-yes" id="mfSendGo">שליחה</button><button type="button" class="mf-btn mf-no" data-cancel>ביטול</button></div>',
       function (c, close) {
         c.querySelector('#mfBody').value = letter.text;   // value, never innerHTML: the page's translator must not touch the letter
-        c.querySelector('#mfEdit').onclick = function () { close({ edit: true }); };
+        // what he has typed so far goes back with him, so a look at the recipients or the decks loses nothing
+        function typed() { return { subject: c.querySelector('#mfSubject').value, text: c.querySelector('#mfBody').value }; }
+        c.querySelector('#mfEdit').onclick = function () { close({ edit: true, typed: typed() }); };
+        var dk = c.querySelector('#mfDecks'); if (dk) dk.onclick = function () { close({ decks: true, typed: typed() }); };
         c.querySelector('#mfSendGo').onclick = function () {
           var subject = c.querySelector('#mfSubject').value.trim(), text = c.querySelector('#mfBody').value;
           if (!subject) { c.querySelector('#mfErr').textContent = 'יש להזין נושא'; return; }
@@ -222,26 +275,29 @@
   }
   function saveInstead(ctx) {
     return card('<h3>המייל לא נשלח</h3><p>לשמור את ' + esc(ctx.opts.label) + ' במחשב?</p>', [{ label: 'שמירה', value: 'save' }, { label: 'סגירה', value: null }])
-      .then(function (v) { if (v === 'save') ctx.opts.saveAs(); });
+      .then(function (v) { if (v === 'save') ctx.opts.saveAs(ctx.book); });
   }
   function send(ctx, letter) {
-    var T = window.MAOZ_MAIL_TEMPLATE;
+    var T = window.MAOZ_MAIL_TEMPLATE, en = ctx.lang === 'en', ids = deckIds(ctx);
     // the letter ends on "בברכה,"; the signature is the card (an inline image) in the HTML part and its text in the plain part
-    var text = String(letter.text).replace(/\s+$/, '') + (T && T.SIGNATURE_TEXT ? String.fromCharCode(10) + T.SIGNATURE_TEXT : '');
+    var sig = T ? (en ? T.SIGNATURE_TEXT_EN : T.SIGNATURE_TEXT) : '';
+    var text = String(letter.text).replace(/\s+$/, '') + (sig ? String.fromCharCode(10) + sig : '');
     return mailRelay('maoz-mail-send', {
       to: ctx.rec.to, cc: ctx.rec.cc, subject: letter.subject, text: text,
-      html: T ? T.textToHtml(letter.text, { signatureCid: T.SIGNATURE_CID }) : undefined,
-      attachments: [{ name: ctx.opts.fileName, bytes: ctx.opts.bytes }], deck: ctx.opts.deck || false, signature: true
+      html: T ? T.textToHtml(letter.text, en ? { signatureCid: T.SIGNATURE_CID, dir: 'ltr' } : { signatureCid: T.SIGNATURE_CID }) : undefined,
+      attachments: [{ name: ctx.book.fileName, bytes: ctx.book.bytes }],
+      deck: ctx.opts.decks ? (ids.length ? ids : false) : (ctx.opts.deck || false), signature: en ? 'en' : true
     }, 600000);
   }
   function doSend(ctx, letter) {
-    veil('שולח את המייל… (' + mb(ctx.opts.bytes.byteLength + (ctx.opts.deck && DECK_MB[ctx.opts.deck] ? DECK_MB[ctx.opts.deck] : 0)) + ')');
+    var nDecks = deckIds(ctx).length;
+    veil('שולח את המייל… (' + mb(ctx.book.bytes.byteLength + deckBytes(ctx)) + ')');
     return send(ctx, letter).then(function (d) {
       veil(null);
       var r = d && d.ok ? d.result : null;
       if (r && r.ok) {
-        return card('<h3>המייל נשלח בהצלחה</h3><p>נשלח אל ' + ltr(ctx.rec.to.join(', ')) + (ctx.rec.cc.length ? ' (ועותק ל-' + ltr(ctx.rec.cc.join(', ')) + ')' : '') + ' עם ' + esc(ctx.opts.label) + (ctx.opts.deck ? ' ומצגת המשקיעים' : '') + ' · ' + mb(r.bytes || ctx.opts.bytes.byteLength) + '.<br>עותק נשמר בתיקייה "נשלחו" של ' + ltr('info@maoz-group.com') + '.</p>',
-          [{ label: 'סגירה', value: null }, { label: 'שמירת עותק של החוברת', value: 'save' }]).then(function (v) { if (v === 'save') ctx.opts.saveAs(); });
+        return card('<h3>המייל נשלח בהצלחה</h3><p>נשלח אל ' + ltr(ctx.rec.to.join(', ')) + (ctx.rec.cc.length ? ' (ועותק ל-' + ltr(ctx.rec.cc.join(', ')) + ')' : '') + ' עם ' + esc(ctx.opts.label) + (nDecks > 1 ? ' ומצגות המשקיעים' : nDecks ? ' ומצגת המשקיעים' : '') + ' · ' + mb(r.bytes || ctx.book.bytes.byteLength) + '.<br>עותק נשמר בתיקייה "נשלחו" של ' + ltr('info@maoz-group.com') + '.</p>',
+          [{ label: 'סגירה', value: null }, { label: 'שמירת עותק של החוברת', value: 'save' }]).then(function (v) { if (v === 'save') ctx.opts.saveAs(ctx.book); });
       }
       var msg = (r && r.error) || (d && d.error === 'timeout' ? 'השליחה נמשכת יותר מדי זמן. בדקו את החיבור ונסו שוב.' : (d && d.error === 'origin' ? 'המסמך הזה לא רשאי לשלוח דואר.' : 'השליחה נכשלה.'));
       if (r && (r.needsSetup || /גוגל דחה|חסם כניסה/.test(msg))) {
@@ -257,28 +313,40 @@
   }
 
   function run(opts) {
-    var ctx = { opts: opts };
-    return askSend(opts).then(function (v) {
-      if (v !== 'yes') { opts.saveAs(); return; }
-      return ensureSetup().then(function (ok) {
-        if (!ok) return saveInstead(ctx);
-        return askWho().then(function (who) {
-          if (!who) return saveInstead(ctx);
-          ctx.who = who;
-          function recipients(prev) {
-            return askRecipients(who, prev).then(function (rec) { if (!rec) return saveInstead(ctx); ctx.rec = rec; return preview(); });
-          }
-          function preview() {
-            var letter = opts.compose({ names: ctx.rec.names, number: who.number, gender: who.gender });
-            return askPreview(ctx, letter).then(function (p) {
-              if (!p) return saveInstead(ctx);
-              if (p.edit) return recipients(ctx.rec);
-              return doSend(ctx, p);
-            });
-          }
-          return recipients(null);
-        });
+    var ctx = { opts: opts, lang: opts.lang === 'en' ? 'en' : 'he', book: { bytes: opts.bytes, fileName: opts.fileName }, decks: null };
+    function fromDecks() {   // the deck step, where decks are on offer, then the preview
+      if (!opts.decks) return preview();
+      var picked = ctx.decks || opts.decks.filter(function (d) { return d.lang === ctx.lang; }).map(function (d) { return d.id; });
+      return askDecks(opts.decks, picked).then(function (d) {
+        if (!d) return saveInstead(ctx);
+        // the letter names the deck: with or without one it is written afresh, otherwise what he typed stays
+        if (ctx.typed && !!(ctx.decks && ctx.decks.length) !== !!d.ids.length) ctx.typed = null;
+        ctx.decks = d.ids;
+        return preview();
       });
+    }
+    function recipients(prev, back) {
+      return askRecipients(ctx.who, prev).then(function (rec) { if (!rec) return saveInstead(ctx); ctx.rec = rec; return back ? preview() : fromDecks(); });
+    }
+    function preview() {
+      var letter = opts.compose({ names: ctx.rec.names, number: ctx.who.number, gender: ctx.who.gender, lang: ctx.lang, deck: deckIds(ctx).length > 0 });
+      // a name changed in "edit recipients" is in the greeting, so only an untouched letter is carried over as typed
+      if (ctx.typed && ctx.typedFor === ctx.rec.names) letter = { subject: ctx.typed.subject, text: ctx.typed.text };
+      return askPreview(ctx, letter).then(function (p) {
+        if (!p) return saveInstead(ctx);
+        if (p.edit || p.decks) { ctx.typed = p.typed; ctx.typedFor = ctx.rec.names; }
+        if (p.edit) return recipients(ctx.rec, true);
+        if (p.decks) return fromDecks();
+        return doSend(ctx, p);
+      });
+    }
+    function who() {   // English has no man / woman / several (the Harbour's flow skips the step the same way)
+      if (ctx.lang === 'en') { ctx.who = { number: 's', gender: 'm', en: true }; return recipients(null); }
+      return askWho().then(function (w) { if (!w) return saveInstead(ctx); ctx.who = w; return recipients(null); });
+    }
+    return askSend(opts).then(function (v) {
+      if (v !== 'yes') { opts.saveAs(ctx.book); return; }
+      return ensureSetup().then(function (ok) { return ok ? who() : saveInstead(ctx); });
     }).then(null, function (err) { veil(null); try { console.error('mail flow failed', err); } catch (e) { /* no console */ } });
   }
 
