@@ -1,4 +1,4 @@
-const V = 'mz-240d3a0-2026-12-08-95cd7e4e';
+const V = 'mz-3571f2f-2026-12-08-bcfc53b6';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './pwa/icon-192.png', './pwa/icon-512.png', './pwa/apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
