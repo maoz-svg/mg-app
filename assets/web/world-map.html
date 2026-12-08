@@ -64,7 +64,7 @@
   }
 
   .map-caption {
-    position: absolute; left: 0; right: 0; top: clamp(100px, 12vh, 124px);
+    position: absolute; left: 0; right: 0; top: clamp(118px, 14.6vh, 152px); /* a little lower since the logo sits above it (his ask, 2026-12-08) */
     display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
     opacity: 0; will-change: transform, opacity;
   }
@@ -76,6 +76,17 @@
     margin: 0; font-family: var(--he); font-weight: 500; font-size: clamp(32px, 3.08vw, 56px); line-height: 1; letter-spacing: .02em;
     color: #f7efd3; text-shadow: 0 4px 40px rgba(1, 16, 12, .8), 0 0 60px rgba(200, 167, 102, .25);
   }
+
+  /* the company's lockup, small, above the title (his ask, 2026-12-08): a click goes back to the opening screen.
+     Lit from the script (.hot) like the cards: only its opacity moves. */
+  .map-home {
+    position: absolute; left: 50%; top: clamp(20px, 3vh, 34px); margin: 0; padding: 6px 10px; border: 0; background: none; cursor: pointer; outline: none;
+    opacity: 0; will-change: transform, opacity;
+  }
+  .map-home img { display: block; height: clamp(40px, 5.6vh, 60px); width: auto; opacity: .86; transition: opacity .35s ease;
+    filter: drop-shadow(0 4px 18px rgba(1, 16, 12, .7)); }
+  .map-home.hot img, .map-home:focus-visible img { opacity: 1; }
+  .map-ui.live .map-home { pointer-events: auto; }
 
   /* country names: the word floating above the country on a fine gold stem */
   .map-label {
@@ -167,7 +178,8 @@
   /* a machine that cannot draw the map (no WebGL): the same screen without the picture, the names in a row */
   .stage.flat .map-canvas { display: none; }
   .stage.flat .map-caption, .stage.flat .map-entries { opacity: 1; transform: none; }
-  .stage.flat .map-entry { pointer-events: auto; }
+  .stage.flat .map-entry, .stage.flat .map-home { pointer-events: auto; }
+  .stage.flat .map-home { opacity: 1; transform: translate(-50%, 0); }
   .stage.flat .map-labels { position: absolute; left: 0; right: 0; top: 44%; display: flex; justify-content: center; gap: clamp(40px, 9vw, 150px); }
   .stage.flat .map-label { position: relative; opacity: 1; pointer-events: auto; }
 
@@ -181,12 +193,13 @@
     .map-entry .e-rule { margin: 6px auto 0; }
   }
   @media (max-height: 520px) { /* a phone on its side: the cards are a title each, and stay clear of the countries */
+    .map-caption { top: 100px; }
     .map-entries { bottom: 26px; }
     .map-entry { padding: 9px 16px 10px; }
     .map-entry .e-line, .map-entry .e-rule { display: none; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .soon, .map-label::after, .map-label::before, .map-entry::after, .map-entry .e-rule { transition-duration: .01s; }
+    .soon, .map-label::after, .map-label::before, .map-entry::after, .map-entry .e-rule, .map-home img { transition-duration: .01s; }
   }
 </style>
 <style>@media (pointer:coarse){ html, body { touch-action: pan-x pan-y; } }</style><script>if(matchMedia('(pointer: coarse)').matches){['gesturestart','gesturechange'].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});}</script></head>
@@ -194,6 +207,7 @@
 <div class="stage">
   <canvas class="map-canvas"></canvas>
   <div class="map-ui">
+    <button class="map-home" type="button" tabindex="-1" aria-label="MAOZ GROUP"><img src="intro-logo.png" alt="MAOZ GROUP" draggable="false"></button>
     <div class="map-caption">
       <span class="eyebrow" dir="ltr">OUR INVESTMENT MARKETS</span>
       <h2 data-t="title">השווקים שלנו</h2>
@@ -228,6 +242,7 @@ import { createMap } from './world/map.js';
 const $ = (s) => document.querySelector(s);
 const canvas = $('.map-canvas'), ui = $('.map-ui'), caption = $('.map-caption'), soon = $('.soon'), entries = $('.map-entries');
 const doors = [...document.querySelectorAll('.map-entry')];
+const home = $('.map-home');
 const labels = Object.fromEntries([...document.querySelectorAll('.map-label')].map((b) => [b.dataset.code, b]));
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -252,6 +267,7 @@ function setLang(l) {
   document.title = TEXT[lang].title;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = TEXT[lang][el.dataset.t]; });
   doors.forEach((b) => b.classList.remove('hot')); // the two cards change sides with the language
+  home.classList.remove('hot');
   measure();
 }
 
@@ -277,6 +293,8 @@ function place(force) {
     lastKey = key;
     caption.style.opacity = e.toFixed(3);
     caption.style.transform = `translate3d(0, ${((1 - e) * -14).toFixed(1)}px, 0)`;
+    home.style.opacity = e.toFixed(3);
+    home.style.transform = `translate(-50%, 0) translate3d(0, ${((1 - e) * -14).toFixed(1)}px, 0)`;
     // the two cards rise into place with the title, and step aside with it when a country is chosen
     entries.style.opacity = e.toFixed(3);
     entries.style.transform = `translate3d(0, ${((1 - e) * 22).toFixed(1)}px, 0)`;
@@ -285,6 +303,7 @@ function place(force) {
   if (!map) return;
   const tab = k > .95 && !busy ? 0 : -1; // only names that can be seen are in the Tab order
   for (const d of doors) if (d.tabIndex !== tab) d.tabIndex = tab;
+  if (home.tabIndex !== tab) home.tabIndex = tab;
   for (const [code, b] of Object.entries(labels)) {
     if (b.tabIndex !== tab) b.tabIndex = tab;
     const p = map.screenOf(code);
@@ -338,6 +357,7 @@ function choose(code) {
 async function show() {
   shown = true; busy = false;
   hideSoon();
+  home.classList.remove('hot');
   if (!map) { tell('shown'); return; }
   map.reset();
   k = 0; goal = 0; lastKey = '';
@@ -364,7 +384,7 @@ addEventListener('message', (ev) => {
   else if (d.type === 'show') { if (d.lang) setLang(d.lang); show(); }
   else if (d.type === 'hide') hide();
   // one of the shell's own pages is open over the map (who we are, the club): nothing is drawn behind it
-  else if (d.type === 'pause') { doors.forEach((b) => b.classList.remove('hot')); if (map) { map.setInteractive(false); map.stop(); } }
+  else if (d.type === 'pause') { doors.forEach((b) => b.classList.remove('hot')); home.classList.remove('hot'); if (map) { map.setInteractive(false); map.stop(); } }
   else if (d.type === 'resume') { if (shown && map && !map.running) map.start(); }
 });
 addEventListener('resize', () => { if (map) { map.resize(); measure(); if (!map.running) map.draw(); } });
@@ -392,6 +412,16 @@ for (const b of doors) {
   });
 }
 
+// the logo: back to the opening screen (the shell's own). Lit by a real move only, like the cards.
+home.addEventListener('pointermove', () => { if (!home.classList.contains('hot')) home.classList.add('hot'); });
+home.addEventListener('pointerleave', () => home.classList.remove('hot'));
+home.addEventListener('click', () => {
+  if (!shown || busy || (map && k < .95)) return;
+  home.classList.remove('hot'); home.blur();
+  hideSoon();
+  tell('home');
+});
+
 setLang(new URLSearchParams(location.search).get('lang'));
 
 (async () => {
@@ -412,7 +442,7 @@ setLang(new URLSearchParams(location.search).get('lang'));
     map = null;
     document.querySelector('.stage').classList.add('flat');
     k = 1; goal = 1; measure();
-    doors.forEach((b) => { b.tabIndex = 0; });
+    doors.forEach((b) => { b.tabIndex = 0; }); home.tabIndex = 0;
     tell('failed');
     if (!framed) show();
   }
